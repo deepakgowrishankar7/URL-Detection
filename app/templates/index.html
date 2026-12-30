@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard ML — CyberSOC URL Threat Intelligence</title>
+  <script src="/assets/plotly.min.js"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=11" />
+</head>
+<body>
+  <div class="soc-layout">
+    <!-- LEFT NAVIGATION RAIL -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="brand-shield">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">PhishGuard <span class="brand-tag">ML</span></div>
+            <div class="brand-sub">CyberSOC Threat Intel</div>
+          </div>
+        </div>
+
+        <nav class="side-nav" role="tablist">
+          <button class="nav-item active" data-tab="inspector">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <span>Live Inspector</span>
+          </button>
+          <button class="nav-item" data-tab="batch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/>
+            </svg>
+            <span>Batch &amp; SMS</span>
+          </button>
+          <button class="nav-item" data-tab="qr">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"/>
+            </svg>
+            <span>QR Scanner</span>
+          </button>
+          <button class="nav-item" data-tab="analytics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/>
+            </svg>
+            <span>Threat Analytics</span>
+          </button>
+          <button class="nav-item" data-tab="observatory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path d="M12 20V10M18 20V4M6 20v-4"/>
+            </svg>
+            <span>Model Observatory</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="engine-status-card">
+          <div class="status-line">
+            <span class="pulse-dot"></span>
+            <span id="model-pill">Engine: Loading...</span>
+          </div>
+          <div class="feed-line" id="feeds-pill">Feeds: Syncing status...</div>
+          <button class="btn-ghost-sm" id="sync-feeds-btn">Refresh Threat Feeds</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="workspace">
+      <!-- TOP UTILITY BAR -->
+      <header class="workspace-header">
+        <div>
+          <div class="eyebrow-crumb">CyberSOC Threat Intelligence <span class="sep">/</span> <span id="crumb-view">URL Inspector</span></div>
+          <h1 id="page-title">Live URL Threat Inspector</h1>
+          <p id="page-subtitle" class="subtitle">3-layer calibrated risk scoring, SHAP attribution &amp; SSRF-hardened network probes</p>
+        </div>
+        <div class="header-metrics">
+          <div class="mini-stat"><span class="mini-k">Test PR-AUC</span><strong id="hdr-prauc">97.5%</strong></div>
+          <div class="mini-stat"><span class="mini-k">2026 Blind AUC</span><strong id="hdr-blind">98.2%</strong></div>
+          <div class="mini-stat"><span class="mini-k">Overlap</span><strong>0%</strong></div>
+          <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" title="Switch Dark / Light Theme" aria-label="Toggle color theme">
+            <span id="theme-toggle-icon">☀️</span>
+            <span id="theme-toggle-label">Light</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: LIVE URL INSPECTOR -->
+      <section class="view-panel active" id="tab-inspector">
+        <div class="command-deck">
+          <form id="single-scan-form" class="integrated-search-bar">
+            <div class="url-input-wrap">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+              </span>
+              <input
+                type="text"
+                id="url-input"
+                placeholder="Paste any URL or defanged link (e.g. https://paypa1-security-update.xyz/signin/verify)"
+                autocomplete="off"
+                required
+              />
+              <button type="button" class="clear-input-btn hidden" id="clear-url-btn" title="Clear">&times;</button>
+            </div>
+
+            <div class="bar-controls">
+              <div class="mode-toggle" role="group" aria-label="Scan Mode">
+                <input type="hidden" id="scan-mode" value="deep" />
+                <button type="button" class="mode-pill active" data-mode="deep">Deep Live</button>
+                <button type="button" class="mode-pill" data-mode="fast">Fast</button>
+              </div>
+              <button type="submit" class="btn-cta" id="scan-btn">Analyze URL</button>
+            </div>
+          </form>
+
+          <div class="scenario-strip">
+            <span class="strip-label">Quick Samples:</span>
+            <button type="button" class="scenario-pill pill-safe" data-preset="https://www.sbi.co.in/web/personal-banking">Verified Bank (SBI)</button>
+            <button type="button" class="scenario-pill pill-danger" data-preset="https://paypa1-security-update.xyz/signin/verify?session=9842">Brand Lookalike (paypa1)</button>
+            <button type="button" class="scenario-pill pill-danger" data-preset="https://pаypal.com/account/login">Unicode Homoglyph</button>
+            <button type="button" class="scenario-pill pill-safe" data-preset="https://github.com/scikit-learn/scikit-learn/blob/main/README.md">Deep Benign Path</button>
+            <button type="button" class="scenario-pill pill-warn" data-preset="http://169.254.169.254/latest/meta-data/">SSRF Guard Test</button>
+          </div>
+          <div id="scan-error" class="alert-banner hidden"></div>
+        </div>
+
+        <!-- ONBOARDING HERO -->
+        <div id="scan-empty-state" class="hero-overview">
+          <div class="hero-intro">
+            <span class="hero-eyebrow">DEFENSE-IN-DEPTH PIPELINE</span>
+            <h2>Inspect Any Suspicious Link in Real Time</h2>
+            <p>Select a Quick Sample above or enter any URL. Every link is evaluated across three layers with calibrated probabilities and plain-English SHAP explanations.</p>
+          </div>
+          <div class="layers-grid">
+            <div class="layer-card">
+              <div class="layer-num">01 · &lt;5 ms</div>
+              <h4>Lexical &amp; Brand Spoofing</h4>
+              <p>Catches Punycode/Cyrillic homoglyphs, obfuscated IPs, `@` credential tricks, and fuzzy brand lookalikes offline.</p>
+            </div>
+            <div class="layer-card">
+              <div class="layer-num">02 · SUBWORD NLP</div>
+              <h4>Protocol-Agnostic N-Grams</h4>
+              <p>TF-IDF character n-grams stripped of `http(s)://www.` detect typosquatting and DGA hosts with zero HTTPS bias.</p>
+            </div>
+            <div class="layer-card">
+              <div class="layer-num">03 · SSRF-SAFE</div>
+              <h4>Live Security Telemetry</h4>
+              <p>Validates public IPs before probing DNS, RDAP domain age, X.509 SSL certificates, redirects, and threat feeds.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCAN RESULT BENTO WORKSPACE -->
+        <div id="scan-results" class="hidden">
+          <div id="verdict-banner" class="verdict-banner">
+            <div class="verdict-left">
+              <span class="tier-badge" id="tier-badge">—</span>
+              <div class="verdict-info">
+                <div class="verdict-title" id="verdict-label">—</div>
+                <div class="defang-line">
+                  <span class="muted">Safe Defanged:</span>
+                  <code id="defanged-url-text">—</code>
+                  <button type="button" class="btn-ghost-xs" id="copy-defang-btn">Copy</button>
+                </div>
+              </div>
+            </div>
+            <div class="verdict-actions">
+              <button type="button" class="btn-fb danger" id="fb-phish-btn">Confirm Threat</button>
+              <button type="button" class="btn-fb safe" id="fb-benign-btn">Report False Positive</button>
+              <span id="fb-status" class="muted"></span>
+            </div>
+          </div>
+
+          <div class="grid-inspector-top">
+            <div class="bento-card score-panel">
+              <div class="panel-head">
+                <h3>Threat Risk Score</h3>
+                <span class="tag-caps" id="mode-used-tag">REAL-TIME INFERENCE</span>
+              </div>
+              <div id="risk-gauge-chart" class="gauge-box"></div>
+              <div class="score-kpis">
+                <div class="sk-pill"><span>ML Prior</span><strong id="ml-prob-val">—</strong></div>
+                <div class="sk-pill"><span>Coverage</span><strong id="coverage-val">—</strong></div>
+                <div class="sk-pill"><span>Latency</span><strong id="latency-val">—</strong></div>
+              </div>
+            </div>
+
+            <div class="bento-card anatomy-panel">
+              <div class="panel-head">
+                <h3>URL Anatomy Breakdown</h3>
+                <span class="tag-caps" id="reg-domain-badge">eTLD+1: —</span>
+              </div>
+              <div id="anatomy-strip" class="anatomy-strip"></div>
+              <div id="anatomy-details" class="anatomy-cards"></div>
+              <div class="ngram-block">
+                <div class="block-label">Layer 2 Subword N-Gram Signals</div>
+                <div id="ngram-chips" class="chips-row"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-two">
+            <div class="bento-card">
+              <div class="panel-head">
+                <h3>SHAP &amp; Telemetry Attributions</h3>
+                <span class="tag-caps">FEATURE CONTRIBUTION</span>
+              </div>
+              <div id="shap-chart" class="chart-md"></div>
+            </div>
+
+            <div class="bento-card evidence-card">
+              <div class="panel-head">
+                <div>
+                  <h3>Plain-English Evidence</h3>
+                  <span class="muted">Why PhishGuard assigned this score</span>
+                </div>
+                <span class="tag-caps" id="evidence-count-pill">—</span>
+              </div>
+              <div id="evidence-summary" class="evidence-summary"></div>
+              <ul id="reasons-list" class="evidence-list"></ul>
+            </div>
+          </div>
+
+          <div class="bento-card" id="telemetry-section">
+            <div class="panel-head">
+              <h3>Live Security Telemetry</h3>
+              <span class="tag-caps" id="telemetry-guard-badge">SSRF Guard Active</span>
+            </div>
+            <div class="telemetry-4col">
+              <div class="tele-tile" id="tele-dns"></div>
+              <div class="tele-tile" id="tele-rdap"></div>
+              <div class="tele-tile" id="tele-tls"></div>
+              <div class="tele-tile" id="tele-redirects"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: BATCH & SMS/EMAIL EXTRACTOR -->
+      <section class="view-panel" id="tab-batch">
+        <div class="grid-two">
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>SMS / Email Link Extractor</h3>
+              <span class="tag-caps">AUTO-REFANG</span>
+            </div>
+            <p class="muted">Paste suspicious messages—PhishGuard automatically extracts, refangs, and scores every embedded URL.</p>
+            <textarea id="text-extract-input" rows="6" placeholder="Paste suspicious SMS, WhatsApp, or email text here..."></textarea>
+            <div class="row-actions">
+              <button type="button" class="btn-secondary" id="load-sms-demo-btn">Load Sample SMS</button>
+              <button type="button" class="btn-cta" id="extract-text-btn">Extract &amp; Scan</button>
+            </div>
+          </div>
+
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Batch URL Triage</h3>
+              <span class="tag-caps">UP TO 250 URLS</span>
+            </div>
+            <p class="muted">Upload a <code>.csv</code> or <code>.txt</code> file or paste URLs one per line.</p>
+            <textarea id="batch-urls-input" rows="3" placeholder="https://docs.python.org/3/&#10;https://paypa1-login.xyz/auth"></textarea>
+
+            <div class="upload-dropzone" id="batch-dropzone" tabindex="0" role="button" aria-label="Upload CSV or TXT file">
+              <input type="file" id="batch-file-input" accept=".csv,.txt" hidden />
+              <div class="dropzone-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="dropzone-copy">
+                <strong>Drop CSV / TXT file here or <span>browse</span></strong>
+                <span class="muted" id="batch-file-name">Auto-detects URL / Website column in CSV files</span>
+              </div>
+              <button type="button" class="clear-file-btn hidden" id="batch-file-clear" title="Remove file">&times;</button>
+            </div>
+
+            <div class="row-actions">
+              <select id="batch-mode" class="compact-select">
+                <option value="fast" selected>Fast Offline Batch</option>
+                <option value="deep">Deep Live Batch</option>
+              </select>
+              <button type="button" class="btn-cta" id="run-batch-btn">Run Batch</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="batch-progress" class="batch-status-banner hidden" role="status" aria-live="polite">
+          <div class="spinner-ring"></div>
+          <div class="batch-status-copy">
+            <strong id="batch-status-title">Batch running...</strong>
+            <span class="muted" id="batch-status-sub">Analyzing URLs across ML &amp; security checks</span>
+          </div>
+          <span class="tag-caps" id="batch-elapsed">0.0s</span>
+          <div class="batch-progress-track"><div class="batch-progress-fill"></div></div>
+        </div>
+
+        <div id="batch-error" class="alert-banner hidden"></div>
+
+        <div id="batch-results-card" class="bento-card hidden">
+          <div class="panel-head">
+            <div>
+              <h3>Triage Feed (Defanged Safe Links)</h3>
+              <span class="muted" id="batch-meta-note"></span>
+            </div>
+            <button type="button" class="btn-secondary" id="export-csv-btn">Export Defanged CSV</button>
+          </div>
+          <div class="grid-batch-summary">
+            <div id="batch-summary-stats" class="kpi-pair"></div>
+            <div id="batch-tier-chart" class="chart-sm"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="soc-table">
+              <thead>
+                <tr>
+                  <th>Defanged URL</th>
+                  <th>Owner (eTLD+1)</th>
+                  <th>Score</th>
+                  <th>Tier</th>
+                  <th>Primary Signal</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: QR CODE SCANNER -->
+      <section class="view-panel" id="tab-qr">
+        <div class="bento-card">
+          <div class="panel-head">
+            <div>
+              <h3>QR Code ("Quishing") Pre-Visit Scanner</h3>
+              <p class="muted">Decode payment or login QR images safely using OpenCV before opening on mobile.</p>
+            </div>
+            <span class="tag-caps">OPENCV DECODER</span>
+          </div>
+
+          <div class="upload-dropzone upload-dropzone-lg" id="qr-dropzone" tabindex="0" role="button" aria-label="Upload QR code image">
+            <input type="file" id="qr-file-input" accept="image/*" hidden />
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h3"/>
+              </svg>
+            </div>
+            <div class="dropzone-copy">
+              <strong>Drop QR image here or <span>choose image</span></strong>
+              <span class="muted" id="qr-file-name">Supports PNG, JPG, WEBP screenshots or photos</span>
+            </div>
+            <button type="button" class="clear-file-btn hidden" id="qr-file-clear" title="Remove image">&times;</button>
+          </div>
+
+          <div class="row-actions">
+            <select id="qr-mode" class="compact-select">
+              <option value="deep" selected>Deep Live Inspection</option>
+              <option value="fast">Fast Offline</option>
+            </select>
+            <button type="button" class="btn-cta" id="scan-qr-btn">Decode &amp; Inspect QR</button>
+          </div>
+
+          <div id="qr-error" class="alert-banner hidden"></div>
+          <div id="qr-result-box" class="qr-result-grid hidden">
+            <div class="qr-preview-box">
+              <img id="qr-preview-img" alt="Uploaded QR Preview" />
+            </div>
+            <div>
+              <div class="block-label">Decoded Raw QR Payload</div>
+              <div class="defang-box"><code id="qr-decoded-text"></code></div>
+              <div id="qr-scans-container"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SOC THREAT ANALYTICS -->
+      <section class="view-panel" id="tab-analytics">
+        <div class="kpi-4col" id="analytics-kpis"></div>
+
+        <div class="grid-two">
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Threat Tier Distribution</h3>
+              <span class="tag-caps">ALL SCANS</span>
+            </div>
+            <div id="analytics-tier-chart" class="chart-md"></div>
+          </div>
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Top Triggered Attack Tactics</h3>
+              <span class="tag-caps">RISK DRIVERS</span>
+            </div>
+            <div id="analytics-tactics-chart" class="chart-md"></div>
+          </div>
+        </div>
+
+        <div class="bento-card" style="margin-bottom:18px;">
+          <div class="panel-head">
+            <h3>Live Scan Score Timeline</h3>
+            <span class="tag-caps">RECENT 100</span>
+          </div>
+          <div id="analytics-timeline-chart" class="chart-sm"></div>
+        </div>
+
+        <div class="bento-card">
+          <div class="panel-head">
+            <h3>Recent Scan Audit Log (Click Row to Inspect)</h3>
+            <select id="history-tier-filter" class="compact-select">
+              <option value="all">All Risk Tiers</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Moderate">Moderate</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="soc-table">
+              <thead>
+                <tr>
+                  <th>Timestamp (UTC)</th>
+                  <th>Defanged URL</th>
+                  <th>Mode</th>
+                  <th>Score</th>
+                  <th>Tier</th>
+                  <th>Top Reason</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: MODEL OBSERVATORY -->
+      <section class="view-panel" id="tab-observatory">
+        <div class="bento-card" style="margin-bottom:18px;">
+          <div class="panel-head">
+            <div>
+              <h3>Model Benchmarks — Unseen Domains &amp; 2026 Blind Holdout</h3>
+              <p class="muted">Evaluated on 15,841 domain-disjoint URLs and 482 cross-source 2026 URLs (0% domain overlap).</p>
+            </div>
+            <span class="tag-caps" id="obs-champion-pill">Champion: —</span>
+          </div>
+          <div class="table-wrap">
+            <table class="soc-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Test PR-AUC</th>
+                  <th>Test ROC-AUC</th>
+                  <th>Recall @ 1% FPR</th>
+                  <th>Calibrated Brier</th>
+                  <th>2026 Blind PR-AUC</th>
+                  <th>Latency / URL</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>ROC Curves (Unseen Domains)</h3>
+              <span class="tag-caps" id="obs-roc-pill">AUC 0.975</span>
+            </div>
+            <div id="obs-roc-chart" class="chart-md"></div>
+          </div>
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Precision-Recall Curves</h3>
+              <span class="tag-caps" id="obs-pr-pill">PR-AUC 0.975</span>
+            </div>
+            <div id="obs-pr-chart" class="chart-md"></div>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Calibration Reliability Curve</h3>
+              <span class="tag-caps">ISOTONIC</span>
+            </div>
+            <div id="obs-cal-chart" class="chart-md"></div>
+          </div>
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Top Global SHAP Importances</h3>
+              <span class="tag-caps">MEAN |SHAP| SHARE</span>
+            </div>
+            <div id="obs-imp-chart" class="chart-md"></div>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>HTTPS Bias Ablation Proof (2026 Blind)</h3>
+              <span class="deployed-pill">● DEPLOYED · -33% MISSED ATTACKS</span>
+            </div>
+            <div id="ablation-box"></div>
+          </div>
+          <div class="bento-card">
+            <div class="panel-head">
+              <h3>Adversarial Evasion Robustness</h3>
+              <span class="tag-caps">400 TEST SAMPLES</span>
+            </div>
+            <div class="table-wrap">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Evasion Transform</th>
+                    <th>Detection Rate</th>
+                    <th>Delta</th>
+                  </tr>
+                </thead>
+                <tbody id="adversarial-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button type="button" class="scroll-top-btn hidden" id="scroll-top-btn" title="Back to top" aria-label="Scroll to top">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <polyline points="18 15 12 9 6 15"/>
+    </svg>
+  </button>
+
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>

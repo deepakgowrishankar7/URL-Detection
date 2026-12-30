@@ -1,0 +1,158 @@
+app:
+  host: "127.0.0.1"
+  port: 5000
+  database_path: "data/phishguard.db"
+  max_batch_urls: 250
+  max_upload_bytes: 5242880
+
+risk_tiers:
+  low_max: 24
+  moderate_max: 54
+  high_max: 79
+
+telemetry:
+  dns_timeout_sec: 2.0
+  rdap_timeout_sec: 2.5
+  tls_timeout_sec: 2.5
+  http_timeout_sec: 2.5
+  max_redirects: 5
+  max_response_bytes: 65536
+  cache_ttl_sec:
+    dns: 3600
+    rdap: 86400
+    tls: 3600
+    redirect: 1800
+
+url_shorteners:
+  - bit.ly
+  - tinyurl.com
+  - t.co
+  - goo.gl
+  - ow.ly
+  - is.gd
+  - buff.ly
+  - rebrand.ly
+  - cutt.ly
+  - rb.gy
+  - shorturl.at
+  - lnkd.in
+  - surl.li
+  - tiny.cc
+  - v.gd
+  - clck.ru
+  - x.co
+  - t.ly
+  - bit.do
+
+free_hosting_suffixes:
+  - ngrok-free.app
+  - ngrok.io
+  - trycloudflare.com
+  - workers.dev
+  - pages.dev
+  - web.app
+  - firebaseapp.com
+  - github.io
+  - glitch.me
+  - herokuapp.com
+  - vercel.app
+  - netlify.app
+  - blogspot.com
+  - wordpress.com
+  - weebly.com
+  - wixsite.com
+  - sites.google.com
+  - duckdns.org
+  - ddns.net
+  - no-ip.org
+  - serveo.net
+  - loca.lt
+  - repl.co
+  - onrender.com
+  - railway.app
+
+suspicious_tlds:
+  - xyz
+  - top
+  - club
+  - online
+  - site
+  - icu
+  - cfd
+  - sbs
+  - tk
+  - ml
+  - ga
+  - cf
+  - gq
+  - click
+  - link
+  - live
+  - work
+  - support
+  - zip
+  - mov
+  - cam
+  - buzz
+  - rest
+  - cyou
+  - shop
+  - loan
+  - info
+  - biz
+
+suspicious_keywords:
+  - login
+  - signin
+  - sign-in
+  - verify
+  - verification
+  - update
+  - secure
+  - security
+  - account
+  - banking
+  - kyc
+  - pan
+  - aadhaar
+  - upi
+  - refund
+  - wallet
+  - confirm
+  - suspend
+  - suspended
+  - locked
+  - password
+  - passwd
+  - credential
+  - billing
+  - invoice
+  - support
+  - helpdesk
+  - recover
+  - unlock
+  - webscr
+  - bonus
+  - claim
+  - prize
+  - urgent
+  - authenticate
+  - validate
+  - otp
+  - token
+
+executable_extensions:
+  - .exe
+  - .scr
+  - .bat
+  - .cmd
+  - .vbs
+  - .ps1
+  - .msi
+  - .apk
+  - .iso
+  - .img
+  - .dll
+  - .jar
+  - .hta
+  - .lnk

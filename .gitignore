@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data/raw/
+data/processed/
+data/feeds/
+*.db
+*.sqlite
+*.sqlite3
+.env
+!artifacts/model_bundle.joblib
+!artifacts/metrics.json
+!artifacts/.gitkeep
