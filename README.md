@@ -1,3 +1,13 @@
+---
+title: PhishGuard ML
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # PhishGuard ML — Phishing URL Detection with Live Risk-Scoring Dashboard
 
 A defense-in-depth Cybersecurity & Machine Learning system built on **Python 3.12**, **scikit-learn**, **XGBoost / LightGBM**, **SHAP**, **Flask**, **SQLite**, and **Plotly**.
