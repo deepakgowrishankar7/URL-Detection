@@ -13,7 +13,7 @@ from flask import Flask, Response, jsonify, render_template, request
 from plotly.offline import get_plotlyjs
 
 from src.config import get_config
-from src.data.build_dataset import sync_feeds_to_db
+from src.data.feeds import sync_feeds_to_db
 from src.models.predictor import Predictor, load_metrics
 from src.services.scanner import ScanOrchestrator
 from src.storage.database import Database

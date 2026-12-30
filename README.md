@@ -97,15 +97,14 @@ Evaluated on **15,841 unseen registered domains** (`test_grouped`, `0` domain ov
 
 ---
 
-## Deploying Live from GitHub
+## Deploying Live from GitHub (100% Free, No Credit Card)
 
-Because **PhishGuard ML** runs Python (`Flask`, `scikit-learn`, `SHAP`, `OpenCV`), it requires a Python/Docker web host rather than static GitHub Pages. This repository includes `Dockerfile`, `wsgi.py`, `Procfile`, `render.yaml`, and the pre-trained `artifacts/model_bundle.joblib` (`<1 MB`) for 1-click deployment:
+Because **PhishGuard ML** runs Python (`Flask`, `scikit-learn`, `SHAP`, `OpenCV`), it requires a Python web host rather than static GitHub Pages. This repository includes a lean `requirements-deploy.txt` (~73 MB runtime footprint), `render.yaml`, `Procfile`, `wsgi.py`, and pre-trained `artifacts/model_bundle.joblib` (`<1 MB`):
 
-- **Option A — Hugging Face Spaces (Recommended Free 16 GB RAM):**
-  1. Create a new Space (`SDK: Docker`, `Hardware: CPU basic - free`).
-  2. Connect or push this GitHub repository (Space listens on port `7860` via `Dockerfile`).
-- **Option B — Render / Railway:**
-  1. Connect `deepakgowrishankar7/URL-Detection` on Render (`New Web Service` → reads `render.yaml` / `Dockerfile` automatically).
-  2. On first boot, the app automatically initializes SQLite and syncs OpenPhish + Tranco threat feeds in the background.
+- **Recommended Free Host — Render.com (Native GitHub Auto-Deploy, No Credit Card):**
+  1. Sign in to [Render](https://render.com) with your GitHub account.
+  2. Click **New + → Blueprint** (or **New + → Web Service**) and select **`deepakgowrishankar7/URL-Detection`**.
+  3. Render automatically installs `requirements-deploy.txt` and starts `gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT wsgi:app`.
+  4. On first boot, the app initializes SQLite and syncs OpenPhish + Tranco threat feeds in the background. *(Note: Render's free tier sleeps after 15 min of inactivity and wakes up in ~50s on the first visit.)*
 
 
